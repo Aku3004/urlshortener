@@ -1,6 +1,8 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-
+import scheduleCleanup from "./src/job/cleanup.scheduler.js";
+import "./src/workers/cleanup.worker.js";
+import cleanupWorker from "./src/workers/cleanup.worker.js";
 import app from "./app.js";
 import connectDB from "./src/config/db.js";
 
@@ -61,6 +63,10 @@ const gracefulShutdown = async (signal) => {
 
     logger.info("Graceful shutdown completed");
 
+    await cleanupWorker.close();
+
+   logger.info("Cleanup worker closed");
+
     process.exit(0);
   } catch (error) {
     logger.error(
@@ -76,6 +82,7 @@ const startServer = async () => {
   try {
     await connectDB();
     await connectRedis();
+    await scheduleCleanup();
 
     server = app.listen(PORT, () => {
       logger.info(
